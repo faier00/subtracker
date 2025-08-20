@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SubTracker - Gestione Abbonamenti</title>
+    <!-- EmailJS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light-gray: #ecf0f1;
+            --dark-gray: #7f8c8d;
+            --white: #ffffff;
+            --border: #bdc3c7;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --shadow-hover: rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, var(--light-gray) 0%, #d5dbdb 100%);
+            min-height: 100vh;
+            color: var(--primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Auth Screens */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px var(--shadow);
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .auth-header {
+            margin-bottom: 30px;
+        }
+
+        .auth-header h1 {
+            font-size: 2.2rem;
+            font-weight: 300;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .auth-header p {
+            color: var(--dark-gray);
+            font-size: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--white);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent);
+            color: var(--white);
+        }
+
+        /* Main App */
+        .app-header {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            font-size: 2rem;
+            font-weight: 300;
+            color: var(--primary);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--dark-gray);
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: var(--light-gray);
+            color: var(--primary);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 20px var(--shadow);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: var(--dark-gray);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card.total .stat-value { color: var(--accent); }
+        .stat-card.monthly .stat-value { color: var(--success); }
+        .stat-card.expiring .stat-value { color: var(--warning); }
+
+        /* Form Container */
+        .form-container {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .form-container h2 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            margin-bottom: 25px;
+            color: var(--primary);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--white);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        /* Subscriptions List */
+        .subscriptions-container {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .subscriptions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .subscriptions-header h2 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--primary);
+        }
+
+        .subscription-item {
+            border: 2px solid var(--light-gray);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .subscription-item:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--shadow-hover);
+        }
+
+        .subscription-item.expiring {
+            border-color: var(--warning);
+            background: rgba(243, 156, 18, 0.05);
+        }
+
+        .subscription-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .subscription-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .subscription-cost {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .subscription-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--dark-gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            font-weight: 500;
+            color: var(--secondary);
+        }
+
+        .subscription-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: var(--white);
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-1px);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            border-radius: 8px;
+            color: var(--white);
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success { background: var(--success); }
+        .notification.warning { background: var(--warning); }
+        .notification.danger { background: var(--danger); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--dark-gray);
+        }
+
+        .empty-state h3 {
+            font-size: 1.3rem;
+            font-weight: 400;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .auth-card {
+                padding: 30px 20px;
+            }
+
+            .app-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .subscription-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .subscription-actions {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>SubTracker</h1>
+                <p>Gestisci i tuoi abbonamenti</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Accedi</button>
+                <button type="button" id="show-signup" class="btn btn-secondary">Registrati</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Signup Screen -->
+    <div id="signup-screen" class="auth-container hidden">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Registrazione</h1>
+                <p>Crea il tuo account</p>
+            </div>
+            <form id="signup-form">
+                <div class="form-group">
+                    <label for="signup-name">Nome</label>
+                    <input type="text" id="signup-name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email</label>
+                    <input type="email" id="signup-email" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" class="form-input" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="signup-confirm">Conferma Password</label>
+                    <input type="password" id="signup-confirm" class="form-input" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="email-notifications" checked>
+                        Ricevi notifiche email per le scadenze
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Registrati</button>
+                <button type="button" id="show-login" class="btn btn-secondary">Ho già un account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="hidden">
+        <div class="container">
+            <!-- Header -->
+            <header class="app-header">
+                <h1 class="app-title">SubTracker</h1>
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar">U</div>
+                    <span id="user-name">Utente</span>
+                    <button class="logout-btn" id="logout-btn">Esci</button>
+                </div>
+            </header>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-value" id="total-subs">0</div>
+                    <div class="stat-label">Abbonamenti</div>
+                </div>
+                <div class="stat-card monthly">
+                    <div class="stat-value" id="monthly-cost">€0.00</div>
+                    <div class="stat-label">Costo Mensile</div>
+                </div>
+                <div class="stat-card expiring">
+                    <div class="stat-value" id="expiring-count">0</div>
+                    <div class="stat-label">In Scadenza</div>
+                </div>
+            </div>
+
+            <!-- Add Subscription Form -->
+            <div class="form-container">
+                <h2>Aggiungi Abbonamento</h2>
+                <form id="subscription-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="sub-name">Nome Servizio</label>
+                            <input type="text" id="sub-name" class="form-input" required placeholder="es. Netflix">
+                        </div>
+                        <div class="form-group">
+                            <label for="sub-cost">Costo (€)</label>
+                            <input type="number" id="sub-cost" class="form-input" step="0.01" min="0" required placeholder="9.99">
+                        </div>
+                        <div class="form-group">
+                            <label for="sub-period">Periodo</label>
+                            <select id="sub-period" class="form-select" required>
+                                <option value="">Seleziona periodo</option>
+                                <option value="monthly">Mensile</option>
+                                <option value="quarterly">Trimestrale</option>
+                                <option value="biannual">Semestrale</option>
+                                <option value="annual">Annuale</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="sub-start">Data Inizio</label>
+                            <input type="date" id="sub-start" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sub-end">Data Fine</label>
+                            <input type="date" id="sub-end" class="form-input" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Aggiungi Abbonamento</button>
+                </form>
+            </div>
+
+            <!-- Subscriptions List -->
+            <div class="subscriptions-container">
+                <div class="subscriptions-header">
+                    <h2>I Tuoi Abbonamenti</h2>
+                </div>
+                <div id="subscriptions-list">
+                    <div class="empty-state">
+                        <h3>Nessun abbonamento</h3>
+                        <p>Aggiungi il tuo primo abbonamento usando il form sopra</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SubTracker {
+            constructor() {
+                this.currentUser = null;
+                this.subscriptions = [];
+                this.emailService = null;
+                this.init();
+            }
+
+            init() {
+                this.initEmailService();
+                this.checkAuth();
+                this.setupEventListeners();
+                this.checkExpiringSubscriptions();
+                
+                // Check for expiring subscriptions every hour
+                setInterval(() => this.checkExpiringSubscriptions(), 3600000);
+            }
+
+            initEmailService() {
+                // Inizializza EmailJS con chiave pubblica
+                if (typeof emailjs !== 'undefined') {
+                    emailjs.init('n3k05cMhIT21l1Dax');
+                    this.emailService = emailjs;
+                }
+            }
+
+            setupEventListeners() {
+                // Auth forms
+                document.getElementById('login-form').addEventListener('submit', (e) => this.handleLogin(e));
+                document.getElementById('signup-form').addEventListener('submit', (e) => this.handleSignup(e));
+                document.getElementById('show-signup').addEventListener('click', () => this.showSignup());
+                document.getElementById('show-login').addEventListener('click', () => this.showLogin());
+                document.getElementById('logout-btn').addEventListener('click', () => this.logout());
+
+                // Subscription form
+                document.getElementById('subscription-form').addEventListener('submit', (e) => this.addSubscription(e));
+            }
+
+            checkAuth() {
+                const userData = localStorage.getItem('subtracker_user');
+                if (userData) {
+                    this.currentUser = JSON.parse(userData);
+                    this.loadUserData();
+                    this.showMainApp();
+                } else {
+                    this.showLogin();
+                }
+            }
+
+            handleLogin(e) {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+
+                const users = JSON.parse(localStorage.getItem('subtracker_users') || '[]');
+                const user = users.find(u => u.email === email && u.password === password);
+
+                if (user) {
+                    this.currentUser = user;
+                    localStorage.setItem('subtracker_user', JSON.stringify(user));
+                    this.loadUserData();
+                    this.showMainApp();
+                    this.showNotification('Accesso effettuato con successo!', 'success');
+                } else {
+                    this.showNotification('Email o password non validi', 'danger');
+                }
+            }
+
+            handleSignup(e) {
+                e.preventDefault();
+                const name = document.getElementById('signup-name').value;
+                const email = document.getElementById('signup-email').value;
+                const password = document.getElementById('signup-password').value;
+                const confirm = document.getElementById('signup-confirm').value;
+
+                if (password !== confirm) {
+                    this.showNotification('Le password non coincidono', 'danger');
+                    return;
+                }
+
+                const users = JSON.parse(localStorage.getItem('subtracker_users') || '[]');
+                
+                if (users.find(u => u.email === email)) {
+                    this.showNotification('Email già registrata', 'danger');
+                    return;
+                }
+
+                const emailNotifications = document.getElementById('email-notifications').checked;
+                
+                const newUser = {
+                    id: Date.now().toString(),
+                    name,
+                    email,
+                    password,
+                    emailNotifications,
+                    createdAt: new Date().toISOString()
+                };
+
+                users.push(newUser);
+                localStorage.setItem('subtracker_users', JSON.stringify(users));
+                
+                this.currentUser = newUser;
+                localStorage.setItem('subtracker_user', JSON.stringify(newUser));
+                
+                this.showMainApp();
+                this.showNotification('Registrazione completata!', 'success');
+            }
+
+            showLogin() {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('signup-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+
+            showSignup() {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('signup-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+
+            showMainApp() {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('signup-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                // Update user info
+                document.getElementById('user-name').textContent = this.currentUser.name;
+                document.getElementById('user-avatar').textContent = this.currentUser.name.charAt(0).toUpperCase();
+                
+                this.renderSubscriptions();
+                this.updateStats();
+            }
+
+            logout() {
+                localStorage.removeItem('subtracker_user');
+                this.currentUser = null;
+                this.subscriptions = [];
+                this.showLogin();
+                this.showNotification('Logout effettuato', 'success');
+            }
+
+            loadUserData() {
+                const key = `subtracker_subscriptions_${this.currentUser.id}`;
+                this.subscriptions = JSON.parse(localStorage.getItem(key) || '[]');
+            }
+
+            saveUserData() {
+                const key = `subtracker_subscriptions_${this.currentUser.id}`;
+                localStorage.setItem(key, JSON.stringify(this.subscriptions));
+            }
+
+            addSubscription(e) {
+                e.preventDefault();
+                
+                const subscription = {
+                    id: Date.now().toString(),
+                    name: document.getElementById('sub-name').value,
+                    cost: parseFloat(document.getElementById('sub-cost').value),
+                    period: document.getElementById('sub-period').value,
+                    startDate: document.getElementById('sub-start').value,
+                    endDate: document.getElementById('sub-end').value,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.subscriptions.push(subscription);
+                this.saveUserData();
+                this.renderSubscriptions();
+                this.updateStats();
+                this.showNotification('Abbonamento aggiunto!', 'success');
+                
+                document.getElementById('subscription-form').reset();
+            }
+
+            deleteSubscription(id) {
+                if (confirm('Sei sicuro di voler eliminare questo abbonamento?')) {
+                    this.subscriptions = this.subscriptions.filter(sub => sub.id !== id);
+                    this.saveUserData();
+                    this.renderSubscriptions();
+                    this.updateStats();
+                    this.showNotification('Abbonamento eliminato', 'success');
+                }
+            }
+
+            renderSubscriptions() {
+                const container = document.getElementById('subscriptions-list');
+                
+                if (this.subscriptions.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <h3>Nessun abbonamento</h3>
+                            <p>Aggiungi il tuo primo abbonamento usando il form sopra</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = this.subscriptions.map(sub => {
+                    const daysLeft = this.getDaysUntilExpiry(sub.endDate);
+                    const isExpiring = daysLeft <= 30 && daysLeft > 0;
+                    const monthlyCost = this.calculateMonthlyCost(sub);
+
+                    return `
+                        <div class="subscription-item ${isExpiring ? 'expiring' : ''}">
+                            <div class="subscription-header">
+                                <div>
+                                    <div class="subscription-name">${sub.name}</div>
+                                    <div class="subscription-cost">€${monthlyCost.toFixed(2)}/mese</div>
+                                </div>
+                            </div>
+                            <div class="subscription-details">
+                                <div class="detail-item">
+                                    <div class="detail-label">Costo</div>
+                                    <div class="detail-value">€${sub.cost.toFixed(2)}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Periodo</div>
+                                    <div class="detail-value">${this.formatPeriod(sub.period)}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Inizio</div>
+                                    <div class="detail-value">${this.formatDate(sub.startDate)}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Scadenza</div>
+                                    <div class="detail-value">${this.formatDate(sub.endDate)}</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Giorni rimanenti</div>
+                                    <div class="detail-value">${daysLeft > 0 ? daysLeft : 'Scaduto'}</div>
+                                </div>
+                            </div>
+                            <div class="subscription-actions">
+                                <button class="btn-small btn-danger" onclick="app.deleteSubscription('${sub.id}')">
+                                    Elimina
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateStats() {
+                const total = this.subscriptions.length;
+                const monthly = this.subscriptions.reduce((sum, sub) => sum + this.calculateMonthlyCost(sub), 0);
+                const expiring = this.subscriptions.filter(sub => {
+                    const days = this.getDaysUntilExpiry(sub.endDate);
+                    return days <= 30 && days > 0;
+                }).length;
+
+                document.getElementById('total-subs').textContent = total;
+                document.getElementById('monthly-cost').textContent = `€${monthly.toFixed(2)}`;
+                document.getElementById('expiring-count').textContent = expiring;
+            }
+
+            calculateMonthlyCost(subscription) {
+                const multipliers = {
+                    'monthly': 1,
+                    'quarterly': 1/3,
+                    'biannual': 1/6,
+                    'annual': 1/12
+                };
+                return subscription.cost * (multipliers[subscription.period] || 1);
+            }
+
+            getDaysUntilExpiry(endDate) {
+                const today = new Date();
+                const expiry = new Date(endDate);
+                const diffTime = expiry - today;
+                return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            }
+
+            formatPeriod(period) {
+                const periods = {
+                    'monthly': 'Mensile',
+                    'quarterly': 'Trimestrale',
+                    'biannual': 'Semestrale',
+                    'annual': 'Annuale'
+                };
+                return periods[period] || period;
+            }
+
+            formatDate(dateString) {
+                return new Date(dateString).toLocaleDateString('it-IT');
+            }
+
+            checkExpiringSubscriptions() {
+                if (!this.currentUser || this.subscriptions.length === 0) return;
+
+                const expiring = this.subscriptions.filter(sub => {
+                    const days = this.getDaysUntilExpiry(sub.endDate);
+                    return days <= 7 && days > 0;
+                });
+
+                expiring.forEach(sub => {
+                    const days = this.getDaysUntilExpiry(sub.endDate);
+                    this.showNotification(`⚠️ ${sub.name} scade tra ${days} giorni!`, 'warning');
+                    
+                    // Invia email se l'utente ha abilitato le notifiche
+                    if (this.currentUser.emailNotifications) {
+                        this.sendExpirationEmail(sub, days);
+                    }
+                });
+            }
+
+            async sendExpirationEmail(subscription, daysLeft) {
+                if (!this.emailService) {
+                    console.warn('Servizio email non disponibile');
+                    return;
+                }
+
+                // Controlla se è già stata inviata un'email per questo abbonamento
+                const emailKey = `email_sent_${subscription.id}_${daysLeft}`;
+                if (localStorage.getItem(emailKey)) {
+                    return; // Email già inviata per questo abbonamento e numero di giorni
+                }
+
+                const templateParams = {
+                    to_email: this.currentUser.email,
+                    to_name: this.currentUser.name,
+                    subscription_name: subscription.name,
+                    days_left: daysLeft,
+                    expiry_date: this.formatDate(subscription.endDate),
+                    cost: subscription.cost.toFixed(2),
+                    period: this.formatPeriod(subscription.period)
+                };
+
+                try {
+                    await this.emailService.send(
+                        'service_8p3vkns',
+                        'template_ebnh7mk',
+                        templateParams
+                    );
+                    
+                    // Segna come inviata
+                    localStorage.setItem(emailKey, 'sent');
+                    console.log('Email di notifica inviata con successo');
+                    
+                } catch (error) {
+                    console.error('Errore nell\'invio dell\'email:', error);
+                }
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                setTimeout(() => notification.classList.add('show'), 100);
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => notification.remove(), 300);
+                }, 4000);
+            }
+        }
+
+        // Initialize app
+        const app = new SubTracker();
+    </script>
+</body>
+</html>
